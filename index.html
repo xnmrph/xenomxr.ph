@@ -16,8 +16,9 @@
 		<link rel="apple-touch-icon" href="assets/images/apple-touch-icon.png" />
 		<link rel="preload" href="assets/fonts/pirata-one.woff2" as="font" type="font/woff2" crossorigin />
 		<link rel="preload" href="assets/fonts/rubik.woff2" as="font" type="font/woff2" crossorigin />
-		<link rel="stylesheet" href="assets/main.css" />
-		<noscript><link rel="stylesheet" href="assets/noscript.css" /></noscript>
+		<!-- Raise ?v= whenever a CSS or JS file changes, so browsers drop their cached copy -->
+		<link rel="stylesheet" href="assets/main.css?v=2" />
+		<noscript><link rel="stylesheet" href="assets/noscript.css?v=2" /></noscript>
 	</head>
 	<body>
 		<canvas id="melt" aria-hidden="true"></canvas>
@@ -162,7 +163,7 @@
 				</details>
 			</div>
 		</section>
-		<script src="assets/melt.js"></script>
-		<script src="assets/main.js"></script>
+		<script src="assets/melt.js?v=2"></script>
+		<script src="assets/main.js?v=2"></script>
 	</body>
 </html>
