@@ -1,4 +1,4 @@
 /* Without JavaScript: no melt, and the repo list is simply always on the page. */
 body { height: auto; overflow: visible; gap: 48px; }
-#melt, .word, .tools, .chips, .copy { display: none; }
+#melt, .tools, .chips, .copy { display: none; }
 #repos { position: static; order: 1; width: auto; padding: 0; visibility: visible; opacity: 1; transform: none; }

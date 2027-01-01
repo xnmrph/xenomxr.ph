@@ -1,6 +1,6 @@
 (function () {
 	var root = document.documentElement, $ = function (id) { return document.getElementById(id); };
-	var canvas = $('melt'), input = $('word'), toggle = $('toggle'), lights = $('lights'), links = $('links'), list = document.querySelector('.list');
+	var canvas = $('melt'), toggle = $('toggle'), lights = $('lights'), links = $('links'), list = document.querySelector('.list');
 	var repos = [].slice.call(document.querySelectorAll('.repo')), chips = [].slice.call(document.querySelectorAll('.chip'));
 	var open = false, lit = false, place;
 
@@ -11,7 +11,7 @@
 	// The word to show when nothing is hovered
 	function rest() {
 		var r = open && repos.find(function (d) { return d.open && !d.hidden; });
-		melt.setWord(r ? r.dataset.word : input.value.trim() || 'mx');
+		melt.setWord(r ? r.dataset.word : 'mx');
 	}
 
 	// Where the melt sits: centred, or shifted to make room for the list
@@ -60,7 +60,6 @@
 		try { localStorage.setItem('lights', lit ? 'on' : 'off'); } catch (e) {}
 	});
 	document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && open) { toggle.click(); toggle.focus(); } });
-	input.addEventListener('input', rest);
 	window.addEventListener('resize', function () { view(true); });
 
 	[].slice.call(links.children).concat(repos).forEach(function (el) {
