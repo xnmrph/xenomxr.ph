@@ -5,13 +5,13 @@
   var FS = `#version 300 es
 precision highp float;
 in vec2 v; out vec4 o;
-uniform sampler2D A,B; uniform float m,t,y0,reach,asp,inv,surge; uniform vec3 ptr; uniform vec4 vw;
+uniform sampler2D A,B; uniform float m,t,y0,reach,asp,inv,surge; uniform vec3 ptr; uniform vec4 vw; uniform float drop;
 float h(float n){return fract(sin(n*127.1)*43758.5453);}
 float n1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h(i),h(i+1.),f);}
-float src(vec2 u,float l){ u=vec2((u.x-vw.x)/vw.y+.5,(u.y-y0)/vw.y+vw.z); if(u.x<0.||u.x>1.) return 0.; return mix(textureLod(A,u,l).r,textureLod(B,u,l).r,m);}
-void main(){
+float src(vec2 u,float l,int ch){ u=vec2((u.x-vw.x)/vw.y+.5,(u.y-y0)/vw.y+vw.z); if(u.x<0.||u.x>1.) return 0.; return mix(textureLod(A,u,l)[ch],textureLod(B,u,l)[ch],m);}
+vec3 layer(int ch,float yl){
   vec3 c=vec3(0.);
-  float d=max(0.,y0-v.y);
+  float d=max(0.,yl-v.y);
   float k=d/reach;
   float gx=(v.x-ptr.x)*asp;
   float pull=exp(-gx*gx*14.)*ptr.z;
@@ -21,17 +21,21 @@ void main(){
     float split=f*(.0011+.017*smoothstep(0.,1.,k)*(1.+surge*1.5+pull));
     float bend=-gx*pull*k*.55;
     float x=v.x+(wave+split)/max(asp,.6)*1.5+bend/asp;
-    float y=max(v.y,y0);
+    float y=max(v.y,yl);
     float r=(.0006+.0042*k)/asp;
     float s=0.;
-    for(int j=-3;j<=3;j++){ float w=1.-abs(float(j))*.22; s+=src(vec2(x+float(j)*r,y),0.)*w; }
+    for(int j=-3;j<=3;j++){ float w=1.-abs(float(j))*.22; s+=src(vec2(x+float(j)*r,y),0.,ch)*w; }
     s/=4.36;
     float len=(.62+.5*n1(x*26.+f*2.+t*.22))*(1.+.16*sin(t*.6+f*1.9))*(1.+surge*.5+pull*.5);
     float fade=pow(clamp(1.-k/len,0.,1.),1.35);
     c[i]=s*mix(1.,min(1.,fade*1.45),step(.00001,d));
   }
-  float g=src(vec2(v.x,max(v.y,y0)),5.)*exp(-k*2.6)*.2*(1.-smoothstep(.5,1.2,k))*(1.-inv*.6);
-  c+=vec3(g*1.3,g*.35,g*.8);
+  float g=src(vec2(v.x,max(v.y,yl)),5.,ch)*exp(-k*2.6)*.2*(1.-smoothstep(.5,1.2,k))*(1.-inv*.6);
+  return c+vec3(g*1.3,g*.35,g*.8);
+}
+void main(){
+  vec3 c=layer(0,y0);
+  if(drop>0.) c=max(c,layer(1,y0-drop*vw.y));
   c=clamp(c,0.,1.);
   o=vec4(mix(c,1.-c,inv),1.);
 }`;
@@ -57,7 +61,7 @@ void main(){
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       var l = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
-      this.u = {}; ['A', 'B', 'm', 't', 'y0', 'reach', 'asp', 'inv', 'surge', 'ptr', 'vw'].forEach(function (n) { self.u[n] = gl.getUniformLocation(pr, n); });
+      this.u = {}; ['A', 'B', 'm', 't', 'y0', 'reach', 'asp', 'inv', 'surge', 'ptr', 'vw', 'drop'].forEach(function (n) { self.u[n] = gl.getUniformLocation(pr, n); });
       this.tx = [gl.createTexture(), gl.createTexture()];
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     }
@@ -82,7 +86,16 @@ void main(){
       x.font = '100px ' + o.font + ', serif'; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
       var fs = Math.min(100 * W * o.fit / x.measureText(word).width, H * o.maxH);
       x.font = fs + 'px ' + o.font + ', serif'; x.fillStyle = '#fff';
-      x.fillText(word, W * o.x, H * o.y);
+      // Letters with tails go in the green channel, so the melt can start below the tail
+      var whole = x.measureText(word).width, left = W * o.x - whole / 2, tails = /[gjpqy]/;
+      x.textAlign = 'left'; x.globalCompositeOperation = 'lighter';
+      for (var n = 0; n < word.length; n++) {
+        x.fillStyle = !this.gl ? '#fff' : tails.test(word[n]) ? '#0f0' : '#f00';
+        x.fillText(word[n], left + x.measureText(word.slice(0, n + 1)).width - x.measureText(word[n]).width, H * o.y);
+      }
+      x.globalCompositeOperation = 'source-over';
+      this.drops = this.drops || [0, 0];
+      this.drops[i] = tails.test(word) ? (x.measureText('g').actualBoundingBoxDescent * 0.86 + fs * 0.13) / H : 0;
       this.ww[i] = x.measureText(word).width / W;
       this.y0 = 1 - o.y + 0.13 * (H * o.maxH) / H * Math.min(1, fs / (H * o.maxH));
       this.y0s = this.y0s || []; this.y0s[i] = this.y0;
@@ -127,6 +140,8 @@ void main(){
       this.snap = false; this.cx += (V.cx - this.cx) * q; this.z += (zt - this.z) * q; this.vk += (kt - this.vk) * q;
       var ty = this.y0s[0] + (this.y0s[1] - this.y0s[0]) * this.m, sy = ty + (this.cy - ty) * this.vk;
       gl.uniform4f(u.vw, this.cx, this.z, ty, 0);
+      var d0 = this.drops[0] || this.drops[1], d1 = this.drops[1] || this.drops[0];
+      gl.uniform1f(u.drop, d0 + (d1 - d0) * this.m);
       gl.viewport(0, 0, this.c.width, this.c.height);
       gl.uniform1i(u.A, 0); gl.uniform1i(u.B, 1); gl.uniform1f(u.m, this.m); gl.uniform1f(u.t, this.t);
       gl.uniform1f(u.y0, sy); gl.uniform1f(u.reach, this.o.reach * (1 - 0.45 * this.vk));
