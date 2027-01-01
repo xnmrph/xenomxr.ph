@@ -103,7 +103,12 @@ void main(){
       this.m = 0; this.surge = 1; this.kick();
     },
     setInvert: function (b) { this.o.invert = b; if (!this.gl) this.size(); this.kick(); },
-    setView: function (v, snap) { this.view = v; if (v.cy != null) this.cy = v.cy; if (snap) this.snap = true; this.kick(); },
+    setView: function (v, snap) { this.view = v; if (v.cy != null) this.cy = v.cy; if (snap) this.snap = true;
+      if (!this.gl) { // no WebGL: redraw the flat word in its new place
+        var o = this.o, b = this.base || (this.base = { maxH: o.maxH, y: o.y });
+        o.x = v.cx; o.fit = v.maxW; o.maxH = b.maxH * v.k; o.y = v.cy == null ? b.y : 1.05 - v.cy; this.size();
+      }
+      this.kick(); },
     point: function (x, y, on) { this.pt = [x, y, on ? 1 : 0]; if (on && this.p[2] < 0.05) this.p[0] = x; this.kick(); },
     kick: function () {
       var s = this; if (this.raf || !this.alive) return;
